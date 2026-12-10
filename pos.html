@@ -212,7 +212,28 @@
     background: var(--espresso); color: var(--parchment); padding: .6rem 1rem;
     border-radius: 999px; font-size: .82rem; z-index: 200; box-shadow: 0 4px 14px rgba(0,0,0,.3);
   }
+
+  /* === Estilo Fresco === */
+  :root { --espresso:#10312A; --parchment:#EEF6F3; --parchment-dark:#D3E6E0; --butter:#9FE0CB; --blue:#175E7A; --green:#0B6B55; }
+  body, input, select, button { font-family:'DM Sans', sans-serif; }
+  .top-bar h1, .modal-content h3, .kpi .num { font-family:'DM Sans', sans-serif; }
+  label, .kpi .lbl { color:#46655D; }
+  .card, .sale-card, .kpi, .modal-content, .prod-item, .btn-action, .btn-hold, input, select, .nav-btn, .btn-manual, .btn-sm { border-radius:8px; }
+  .card, .sale-card { box-shadow:0 4px 14px rgba(16,49,42,.07); }
+  .prod-item { background:#fff; min-height:58px; }
+  .prod-meta, .sale-meta, .hold-meta { color:#46655D; }
+  input:focus, select:focus { border-color:#0B6B55; }
+  .btn-action { min-height:48px; }
+  .qty-btn { width:36px; height:36px; }
+  /* Interacciones */
+  button, .prod-item { transition:transform .15s, box-shadow .15s, filter .15s; }
+  button:not(:disabled):active, .prod-item:active { transform:scale(.95); }
+  @media (hover:hover) { .prod-item:hover, .sale-card:hover { box-shadow:0 6px 18px rgba(16,49,42,.14); } button:not(:disabled):hover { filter:brightness(1.07); } }
+  .view.active { animation:aparecer .25s ease; }
+  @keyframes aparecer { from { opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap">
 </head>
 <body>
 
@@ -804,7 +825,7 @@ function abrirWhatsApp(url) {
 // --- SUBIDA DE PDF A SUPABASE STORAGE PARA ENLACE DIRECTO ---
 async function uploadPdfToStorage(doc, folder, fileName) {
   try {
-    const pdfBlob = doc.output('blob');
+    const pdfBlob = doc.output('arraybuffer'); // más compatible con iPhone
     const codigo = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
     const storagePath = `${folder}/${codigo}-${fileName}`;
     const { error } = await sb.storage.from(PDF_BUCKET).upload(storagePath, pdfBlob, {
@@ -812,7 +833,7 @@ async function uploadPdfToStorage(doc, folder, fileName) {
       upsert: true
     });
     if (error) {
-      alert(`⚠️ No se pudo generar el link de descarga en Supabase Storage (${error.message}).\n\nVerifica haber ejecutado el SQL del bucket "${PDF_BUCKET}".`);
+      alert(`⚠️ No se pudo generar el link de descarga en Supabase Storage (${error.message}) [versión 2, ${location.protocol}].\n\nVerifica haber ejecutado el SQL del bucket "${PDF_BUCKET}".`);
       return null;
     }
     const { data } = sb.storage.from(PDF_BUCKET).getPublicUrl(storagePath);
