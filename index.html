@@ -1299,6 +1299,58 @@
 .order-admin-card{background:#fff;border:1px solid var(--parchment-dark);border-radius:8px;padding:.85rem;margin-bottom:.75rem}.order-admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.7rem}.order-admin-id{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--brick)}.order-admin-client{font-weight:700;font-size:.95rem}.order-admin-meta{font-size:.78rem;color:#6e5b4a;margin-top:.2rem}.order-status{font:600 .65rem 'IBM Plex Mono',monospace;text-transform:uppercase;padding:.25rem .55rem;border-radius:999px;background:#fff0d8;color:#8a5a00;white-space:nowrap}.order-status.facturado{background:#dff0e4;color:#2c7a4b}.order-items-list{margin:.7rem 0;padding:.65rem .8rem;border-top:1px dashed #cbb98d;border-bottom:1px dashed #cbb98d;font-size:.8rem}.order-item-line{display:flex;justify-content:space-between;gap:.6rem;margin:.2rem 0}.order-admin-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.5rem;margin-top:.65rem}.order-admin-actions button{border:none;border-radius:999px;padding:.5rem .8rem;cursor:pointer;font-weight:700}.order-invoice-btn{background:var(--espresso);color:var(--butter)}.order-invoice-btn:disabled{opacity:.45;cursor:not-allowed}.order-edit-btn{background:var(--butter);color:var(--espresso)}.order-cancel-btn{background:var(--brick);color:#fff}.order-item-line{align-items:center}.order-item-remove{border:none;background:var(--brick);color:#fff;border-radius:50%;width:22px;height:22px;font-size:.68rem;cursor:pointer;margin-left:.5rem;flex:none}.order-discount-edit{display:flex;align-items:center;gap:.5rem;margin:.6rem 0;padding:.6rem .7rem;background:#fff9e9;border:1px dashed #cbb98d;border-radius:7px}.order-discount-edit label{font:.72rem 'IBM Plex Mono',monospace;color:var(--brick);white-space:nowrap}.order-discount-edit input{width:110px;padding:.4rem .5rem;border:2px solid var(--parchment-dark);border-radius:6px;font-family:'IBM Plex Mono',monospace}.order-discount-edit button{border:none;border-radius:6px;background:var(--espresso);color:var(--butter);padding:.4rem .7rem;font-weight:700;cursor:pointer}.order-cancelado{opacity:.6}.order-status.cancelado{background:#f5dede;color:var(--brick)}.orders-toolbar{display:flex;gap:.5rem;margin-bottom:.9rem}.orders-toolbar input{flex:1;padding:.65rem .8rem;border:2px solid var(--parchment-dark);border-radius:6px}.orders-empty{font:.8rem 'IBM Plex Mono',monospace;color:#8a7960;padding:1rem 0}
 @media(max-width:600px){.cart-fab{right:.8rem;bottom:.8rem}.cart-item{grid-template-columns:52px 1fr}.cart-item img{width:52px;height:52px}.cart-price{grid-column:2}.order-admin-head{flex-direction:column}}
 
+
+  /* === Estilo Aqua Splash === */
+  :root{--espresso:#102A43;--espresso-soft:#1B3E5C;--parchment:#F2FBFB;--parchment-dark:#CDEBEC;--butter:#85CED1;--brick:#17646B;--ink:#102A43;}
+  .promo-bar{background:linear-gradient(90deg,#0A1D30,#102A43,#1B3E5C);}
+  .shipping-banner-overlay{background:linear-gradient(180deg,rgba(10,29,48,.35),rgba(10,29,48,.75));}
+  .card,.cat-card{border-radius:22px;animation:subir .6s ease backwards;transition:transform .2s,box-shadow .2s;}
+  .card:nth-child(2n),.cat-card-wrap:nth-child(2n) .cat-card{animation-delay:.12s;}
+  .card:hover,.cat-card:hover{transform:translateY(-5px);box-shadow:0 12px 26px rgba(16,42,67,.16);}
+  .btn,.wa-btn,.tab,.cart-fab,.promo-cta{transition:transform .15s,filter .15s;}
+  .btn,.wa-btn,.tab,.promo-cta{border-radius:99px;}
+  .btn:active,.wa-btn:active,.tab:active,.cart-fab:active,.promo-cta:active{transform:scale(.93);}
+  @keyframes subir{from{opacity:0;transform:translateY(24px);}}
+  @media (prefers-reduced-motion:reduce){.card,.cat-card{animation:none;}}
+
+  /* Banner de envíos animado */
+  .shipping-banner.envio{height:auto;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.8rem 1rem;color:#F2FBFB;background:linear-gradient(120deg,#102A43,#17646B,#102A43);background-size:250% 100%;animation:marea 9s ease-in-out infinite alternate;}
+  .envio-titulo{margin:0;font:700 clamp(1.1rem,4.5vw,1.5rem) 'Fraunces',serif;}
+  .envio-titulo em{font-style:normal;color:#85CED1;}
+  .envio-ruta{position:relative;width:100%;max-width:520px;height:34px;}
+  .envio-ruta::before{content:"";position:absolute;left:0;right:0;bottom:3px;height:3px;background:repeating-linear-gradient(90deg,#85CED1 0 12px,transparent 12px 22px);animation:camino .6s linear infinite;}
+  .envio-punto{position:absolute;left:0;bottom:0;width:9px;height:9px;border-radius:50%;background:#F2FBFB;animation:pulso 2s infinite;}
+  .envio-punto.fin{left:auto;right:0;}
+  .envio-camion{position:absolute;bottom:5px;left:0;animation:viaje 5s ease-in-out infinite;}
+  .envio-lugares{display:flex;justify-content:space-between;width:100%;max-width:520px;font-size:.7rem;}
+  @keyframes marea{to{background-position:100% 0;}}
+  @keyframes camino{to{background-position:-22px 0;}}
+  @keyframes viaje{0%{left:0;opacity:0;}12%,85%{opacity:1;}100%{left:calc(100% - 48px);opacity:0;}}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(133,206,209,.8);}100%{box-shadow:0 0 0 12px rgba(133,206,209,0);}}
+  @media (prefers-reduced-motion:reduce){.envio,.envio *,.envio-ruta::before{animation:none!important;}}
+
+  /* Imagen en 1 clic: lupa siempre visible */
+  .card-img-wrap .zoom-hint{opacity:1;width:32px;height:32px;}
+  .lightbox-img-wrap img{animation:acercar .25s ease;}
+  @keyframes acercar{from{opacity:0;transform:scale(.92);}}
+
+  .social-bar button.social-link{cursor:pointer;font-family:inherit;}
+  .opiniones{padding:1rem;color:var(--ink);text-align:left;display:flex;flex-direction:column;gap:.7rem;}
+  .opiniones h2{margin:0;font-family:'Fraunces',serif;}
+  .opiniones input,.opiniones textarea{font:inherit;font-size:1rem;padding:.75rem;border:2px solid #CDEBEC;border-radius:14px;}
+  .opiniones button{min-height:46px;border:0;border-radius:99px;background:#102A43;color:#fff;font-weight:700;}
+
+  .califica{display:flex;flex-direction:column;align-items:center;margin-top:.8rem;font-size:.85rem;}
+  .estrellas{display:flex;justify-content:center;}
+  .estrellas button,.opiniones .estrellas button{width:44px;min-height:44px;padding:0;border:0;background:none;color:#8FA3B5;font-size:1.8rem;cursor:pointer;transition:transform .15s;}
+  .califica .estrellas button.on,.califica .estrellas button:hover{color:#FFC53D;}
+  .opiniones .estrellas button.on{color:#B7791F;}
+  .estrellas button:active{transform:scale(1.3);}
+  .lista-opiniones{max-width:640px;margin:2rem auto;}
+  .lista-opiniones[hidden]{display:none;}
+  .op-item{background:#fff;border-radius:18px;padding:.8rem 1rem;margin-bottom:.6rem;}
+  .op-item p{margin:.3rem 0 0;overflow-wrap:anywhere;}
+  .op-nota{color:#B7791F;}
 </style>
 
 
@@ -1316,15 +1368,15 @@
   <button type="button" class="promo-close" id="promo-close" aria-label="Cerrar">&times;</button>
 </div>
 
-<div class="shipping-banner" id="shipping-banner">
-  <div class="shipping-banner-track">
-    <span>🚚 Envíos a nivel nacional</span>
-    <span>🚚 Envíos a nivel nacional</span>
-    <span>🚚 Envíos a nivel nacional</span>
-    <span>🚚 Envíos a nivel nacional</span>
-    <span>🚚 Envíos a nivel nacional</span>
-    <span>🚚 Envíos a nivel nacional</span>
+<div class="shipping-banner envio" id="shipping-banner">
+  <p class="envio-titulo">Envíos a <em>nivel nacional</em></p>
+  <div class="envio-ruta" aria-hidden="true">
+    <i class="envio-punto"></i><i class="envio-punto fin"></i>
+    <div class="envio-camion">
+      <svg viewBox="0 0 48 30" width="48" height="30"><path fill="#85CED1" d="M2 3h27v19H2z"/><path fill="#F2FBFB" d="M31 9h9l6 7v6H31z"/><circle cx="11" cy="23" r="5" fill="#F2FBFB"/><circle cx="38" cy="23" r="5" fill="#85CED1"/></svg>
+    </div>
   </div>
+  <div class="envio-lugares"><span>Tegucigalpa</span><span>Todo Honduras</span></div>
 </div>
 
 <header>
@@ -1352,8 +1404,48 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>
       Instagram
     </a>
+    <button type="button" class="social-link" onclick="document.getElementById('contacto-modal').classList.add('open')">✉️ Contáctanos</button>
+  </div>
+  <div class="califica">
+    <div class="estrellas"><button type="button" data-estrella="1" aria-label="1 estrellas">★</button><button type="button" data-estrella="2" aria-label="2 estrellas">★</button><button type="button" data-estrella="3" aria-label="3 estrellas">★</button><button type="button" data-estrella="4" aria-label="4 estrellas">★</button><button type="button" data-estrella="5" aria-label="5 estrellas">★</button></div>
+    <span>Califícanos y danos tu opinión</span>
   </div>
 </header>
+
+<div class="modal-overlay" id="contacto-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Contáctanos</h2>
+      <button class="modal-close" data-close="contacto-modal">&times;</button>
+    </div>
+<section class="opiniones">
+  
+  
+  <input id="op-nombre" maxlength="40" placeholder="Tu nombre" aria-label="Tu nombre">
+  <input id="op-celular" type="tel" maxlength="20" placeholder="Celular (opcional)" aria-label="Celular">
+  <input id="op-correo" type="email" maxlength="80" placeholder="Correo (opcional)" aria-label="Correo">
+  <textarea id="op-texto" maxlength="300" rows="3" placeholder="Escribe tu mensaje" aria-label="Tu comentario"></textarea>
+  <button type="button" id="op-enviar">Enviar</button>
+  <p id="op-aviso" role="status"></p>
+</section>
+  </div>
+</div>
+
+<div class="modal-overlay" id="opinion-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Tu opinión</h2>
+      <button class="modal-close" data-close="opinion-modal">&times;</button>
+    </div>
+    <section class="opiniones">
+      <div class="estrellas"><button type="button" data-estrella="1" aria-label="1 estrellas">★</button><button type="button" data-estrella="2" aria-label="2 estrellas">★</button><button type="button" data-estrella="3" aria-label="3 estrellas">★</button><button type="button" data-estrella="4" aria-label="4 estrellas">★</button><button type="button" data-estrella="5" aria-label="5 estrellas">★</button></div>
+      <input id="cal-nombre" maxlength="40" placeholder="Tu nombre" aria-label="Tu nombre">
+      <textarea id="cal-texto" maxlength="300" rows="3" placeholder="Tu opinión" aria-label="Tu opinión"></textarea>
+      <button type="button" id="cal-enviar">Enviar opinión</button>
+      <p id="cal-aviso" role="status"></p>
+    </section>
+  </div>
+</div>
 
 <!-- ---------- MODAL: LOGIN ---------- -->
 <div class="modal-overlay" id="login-modal">
@@ -1612,6 +1704,11 @@
   <div id="status">Cargando catálogo...</div>
   <div class="grid" id="grid" style="display:none;"></div>
 </main>
+
+<section class="opiniones lista-opiniones" id="seccion-opiniones" hidden>
+  <h2>Opiniones de nuestros clientes</h2>
+  <div id="cal-lista"></div>
+</section>
 
 <footer>© <span id="year"></span> · Catálogo hecho con Supabase</footer>
 
@@ -1907,7 +2004,7 @@ function renderGrid(){
         </div>
       </div>
     `;
-    card.querySelector('.card-img-wrap').addEventListener('dblclick', () => openLightbox(p));
+    card.querySelector('.card-img-wrap').addEventListener('click', () => openLightbox(p));
 
     let selectedVariant = null;
     const swatchEls = card.querySelectorAll('.color-swatch');
@@ -3727,6 +3824,56 @@ document.getElementById('promo-code-btn').addEventListener('click', async () => 
 });
 promoInit();
 
+</script>
+<script>
+(() => {
+  if (!sb) return;
+  const $ = id => document.getElementById(id);
+  $('op-enviar').onclick = async () => {
+    const nombre = $('op-nombre').value.trim(), texto = $('op-texto').value.trim();
+    if (!nombre || !texto) { $('op-aviso').textContent = 'Escribe tu nombre y comentario.'; return; }
+    $('op-enviar').disabled = true;
+    const { error } = await sb.from('comentarios').insert({ nombre, texto, celular: $('op-celular').value.trim() || null, correo: $('op-correo').value.trim() || null });
+    $('op-enviar').disabled = false;
+    $('op-aviso').textContent = error ? 'No se pudo enviar. Intenta más tarde.' : '¡Gracias! Recibimos tu mensaje.';
+    if (!error) $('op-texto').value = $('op-celular').value = $('op-correo').value = '';
+  };
+})();
+</script>
+<script>
+(() => {
+  if (!sb) return;
+  const $ = id => document.getElementById(id);
+  let nota = 0;
+  const botones = document.querySelectorAll('[data-estrella]');
+  botones.forEach(b => b.onclick = () => {
+    nota = Number(b.dataset.estrella);
+    botones.forEach(x => x.classList.toggle('on', Number(x.dataset.estrella) <= nota));
+    $('opinion-modal').classList.add('open');
+  });
+  $('cal-enviar').onclick = async () => {
+    const nombre = $('cal-nombre').value.trim(), texto = $('cal-texto').value.trim();
+    if (!nota || !nombre || !texto) { $('cal-aviso').textContent = 'Elige las estrellas y escribe tu nombre y opinión.'; return; }
+    $('cal-enviar').disabled = true;
+    const { error } = await sb.from('comentarios').insert({ nombre, texto, estrellas: nota });
+    $('cal-enviar').disabled = false;
+    $('cal-aviso').textContent = error ? 'No se pudo enviar. Intenta más tarde.' : '¡Gracias! Se publicará después de revisarla.';
+    if (!error) $('cal-texto').value = '';
+  };
+  sb.from('comentarios').select('nombre,texto,estrellas').eq('aprobado', true).not('estrellas', 'is', null)
+    .order('creado', { ascending: false }).limit(10).then(({ data }) => {
+      if (!data || !data.length) return;
+      data.forEach(c => {
+        const d = document.createElement('div'); d.className = 'op-item';
+        const n = document.createElement('strong'); n.textContent = c.nombre;
+        const e = document.createElement('div'); e.className = 'op-nota';
+        e.textContent = '★'.repeat(c.estrellas) + '☆'.repeat(5 - c.estrellas);
+        const t = document.createElement('p'); t.textContent = c.texto;
+        d.append(n, e, t); $('cal-lista').appendChild(d);
+      });
+      $('seccion-opiniones').hidden = false;
+    });
+})();
 </script>
 </body>
 </html>
