@@ -292,7 +292,8 @@
 <div class="container view" id="view-quotes">
   <div class="card">
     <label>Cotizaciones guardadas</label>
-    <p style="font-size:.78rem;color:#7a6855;margin-top:.2rem;">Las cotizaciones y sus PDFs se eliminan automáticamente después de 30 días.</p>
+    <p style="font-size:.78rem;color:#7a6855;margin-top:.2rem;">Las cotizaciones se eliminan automáticamente cada semana (lunes a medianoche).</p>
+    <button type="button" class="btn-sm" id="btn-borrar-todas">🗑️ Eliminar todas</button>
   </div>
   <div id="quotes-list">Cargando cotizaciones...</div>
 </div>
@@ -671,6 +672,7 @@ function renderBill() {
   document.getElementById('btn-facturar').disabled = !hasItems;
   document.getElementById('btn-preview').disabled = !hasItems;
   document.getElementById('btn-cotizacion').disabled = !hasItems;
+  document.getElementById('btn-cotizacion').textContent = bill.editId ? '💾 Guardar cambios' : '💬 Cotizar';
   document.getElementById('btn-hold').disabled = !hasItems;
 
   if (!hasItems) {
@@ -719,6 +721,7 @@ function renderBill() {
     row.querySelector('[data-d="-1"]').onclick = () => {
       item.cantidad--;
       if (item.cantidad <= 0) bill.splice(idx, 1);
+      if (!bill.length) delete bill.editId;
       renderBill();
     };
     row.querySelector('[data-d="1"]').onclick = () => { item.cantidad++; renderBill(); };
@@ -781,11 +784,29 @@ function formatPhoneHN(raw) {
   return digits.length === 8 ? '504' + digits : digits;
 }
 
+// El iPhone bloquea ventanas abiertas después de esperar: se muestra un botón
+function abrirWhatsApp(url) {
+  const fondo = document.createElement('div');
+  fondo.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;';
+  const link = document.createElement('a');
+  link.href = url; link.target = '_blank'; link.rel = 'noopener';
+  link.textContent = '💬 Enviar por WhatsApp';
+  link.style.cssText = 'background:#25D366;color:#000;padding:16px 24px;border-radius:12px;font-weight:bold;text-decoration:none;';
+  const cerrar = document.createElement('button');
+  cerrar.type = 'button'; cerrar.textContent = 'Cerrar';
+  cerrar.style.cssText = 'padding:10px 20px;border-radius:10px;border:0;';
+  link.onclick = () => setTimeout(() => fondo.remove(), 300);
+  cerrar.onclick = () => fondo.remove();
+  fondo.append(link, cerrar);
+  document.body.appendChild(fondo);
+}
+
 // --- SUBIDA DE PDF A SUPABASE STORAGE PARA ENLACE DIRECTO ---
 async function uploadPdfToStorage(doc, folder, fileName) {
   try {
     const pdfBlob = doc.output('blob');
-    const storagePath = `${folder}/${fileName}`;
+    const codigo = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+    const storagePath = `${folder}/${codigo}-${fileName}`;
     const { error } = await sb.storage.from(PDF_BUCKET).upload(storagePath, pdfBlob, {
       contentType: 'application/pdf',
       upsert: true
@@ -977,7 +998,9 @@ document.getElementById('btn-cotizacion').addEventListener('click', async () => 
   btn.disabled = true;
   btn.textContent = 'Guardando...';
 
-  const { data, error } = await sb.rpc('guardar_cotizacion_pos', {
+  const { data, error } = bill.editId
+    ? await actualizarCotizacion(bill.editId, cliente, telefono, sub, desc, total)
+    : await sb.rpc('guardar_cotizacion_pos', {
     p_cliente_nombre: cliente,
     p_cliente_telefono: telefono || null,
     p_descuento: desc,
@@ -995,7 +1018,6 @@ document.getElementById('btn-cotizacion').addEventListener('click', async () => 
   const itemsCopy = [...bill];
   const fileName = `Cotizacion-${data.id}-${cliente.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
   const doc = buildCotizacionDoc(data.id, cliente, telefono, itemsCopy, sub, desc, total, currentUsername);
-  doc.save(fileName);
 
   const pdfUrl = await uploadPdfToStorage(doc, 'cotizaciones', fileName);
   if (pdfUrl && data.id) {
@@ -1003,11 +1025,14 @@ document.getElementById('btn-cotizacion').addEventListener('click', async () => 
   }
 
   const waPhone = formatPhoneHN(telefono);
+  // En el celular, descargar interrumpe la página: solo si hace falta
+  const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  if (!esMovil || !waPhone || !pdfUrl) doc.save(fileName);
   if (waPhone) {
     const lineas = itemsCopy.map(i => `• ${i.cantidad}x ${i.descripcion}: ${money(i.cantidad * i.precio_unitario)}`).join('\n');
     const linkTxt = pdfUrl ? `\n\n📄 *Descarga tu cotización en PDF aquí:*\n${pdfUrl}` : '';
     const msg = `¡Hola ${cliente}! Te compartimos tu *Cotización* de *${BUSINESS_NAME}*:\n\n${lineas}\n\n*Total Estimado: ${money(total)}*${linkTxt}`;
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    abrirWhatsApp(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`);
   } else {
     alert(`¡Cotización #${data.id} guardada!${pdfUrl ? '\nEnlace PDF listo.' : ''}\n(No ingresaste número de celular para enviar por WhatsApp).`);
   }
@@ -1089,7 +1114,6 @@ document.getElementById('btn-facturar').addEventListener('click', async () => {
   const itemsCopy = [...bill];
   const fileName = `Factura-${data.id}-${cliente.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
   const doc = buildReciboDoc(data.id, cliente, telefono, metodo, itemsCopy, sub, desc, total, currentUsername);
-  doc.save(fileName);
 
   const pdfUrl = await uploadPdfToStorage(doc, 'facturas', fileName);
   if (pdfUrl && data.id) {
@@ -1097,11 +1121,14 @@ document.getElementById('btn-facturar').addEventListener('click', async () => {
   }
 
   const waPhone = formatPhoneHN(telefono);
+  // En el celular, descargar interrumpe la página: solo si hace falta
+  const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  if (!esMovil || !waPhone || !pdfUrl) doc.save(fileName);
   if (waPhone) {
     const lineas = itemsCopy.map(i => `• ${i.cantidad}x ${i.descripcion}: ${money(i.cantidad * i.precio_unitario)}`).join('\n');
     const linkTxt = pdfUrl ? `\n\n📄 *Descarga tu factura en PDF aquí:*\n${pdfUrl}` : '';
     const msg = `¡Hola ${cliente}! Gracias por tu compra en *${BUSINESS_NAME}*.\n\n*Factura #${data.id}*\n${lineas}\n\n*Total pagado: ${money(total)}*${linkTxt}`;
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    abrirWhatsApp(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`);
   } else {
     alert(`¡Factura #${data.id} emitida! Inventario actualizado.${pdfUrl ? '\nPDF guardado en la nube.' : ''}`);
   }
@@ -1114,6 +1141,41 @@ document.getElementById('btn-facturar').addEventListener('click', async () => {
   renderBill(); renderProductList();
   btn.textContent = '✅ Facturar';
 });
+
+// Modificar: conserva el número. Primero agrega el detalle nuevo y luego quita el anterior
+async function actualizarCotizacion(id, cliente, telefono, sub, desc, total) {
+  const previo = await sb.from('detalle_cotizaciones').select('id').eq('cotizacion_id', id);
+  if (previo.error) return { error: previo.error };
+  const cab = await sb.from('cotizaciones').update({
+    cliente_nombre: cliente, cliente_telefono: telefono || null,
+    subtotal: sub, descuento: desc, total, pdf_url: null
+  }).eq('id', id).select('id');
+  if (cab.error || !cab.data.length) return { error: cab.error || { message: 'Esa cotización ya no existe.' } };
+  const nuevo = await sb.from('detalle_cotizaciones').insert(bill.map(i => ({
+    cotizacion_id: id,
+    producto_id: i.es_manual ? null : i.producto_id || null,
+    variant_id: i.es_manual ? null : i.variant_id || null,
+    descripcion: i.descripcion, es_manual: !!i.es_manual, cantidad: i.cantidad,
+    precio_original: i.precio_original ?? i.precio_unitario,
+    precio_unitario: i.precio_unitario, subtotal: i.cantidad * i.precio_unitario
+  })));
+  if (nuevo.error) return { error: nuevo.error };
+  const viejos = previo.data.map(d => d.id);
+  if (viejos.length) {
+    const quitar = await sb.from('detalle_cotizaciones').delete().in('id', viejos);
+    if (quitar.error) return { error: quitar.error };
+  }
+  return { data: { id } };
+}
+
+document.getElementById('btn-borrar-todas').onclick = async () => {
+  if (!confirm('¿Eliminar TODAS las cotizaciones? No se puede deshacer.')) return;
+  const { error } = await sb.from('cotizaciones').delete().gt('id', 0);
+  if (error) { alert('No se pudieron eliminar: ' + error.message); return; }
+  delete bill.editId;
+  renderBill();
+  loadQuotes();
+};
 
 // --- PESTAÑA: COTIZACIONES GUARDADAS ---
 async function loadQuotes() {
@@ -1146,6 +1208,8 @@ async function loadQuotes() {
         <button type="button" class="btn-sm btn-pdf">📄 PDF</button>
         ${q.cliente_telefono ? '<button type="button" class="btn-sm btn-wa">💬 WhatsApp</button>' : ''}
         <button type="button" class="btn-sm btn-load">🛒 Cargar a Caja</button>
+        <button type="button" class="btn-sm btn-edit">✏️ Modificar</button>
+        <button type="button" class="btn-sm btn-del">🗑️ Eliminar</button>
       </div>
     `;
 
@@ -1172,7 +1236,7 @@ async function loadQuotes() {
         const lineas = (q.detalle_cotizaciones || []).map(i => `• ${i.cantidad}x ${i.descripcion}: ${money(i.subtotal)}`).join('\n');
         const linkTxt = linkUrl ? `\n\n📄 *Descarga tu cotización en PDF aquí:*\n${linkUrl}` : '';
         const msg = `Hola ${q.cliente_nombre}, te recordamos tu cotización en *${BUSINESS_NAME}*:\n\n${lineas}\n\n*Total: ${money(q.total)}*${linkTxt}`;
-        window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        abrirWhatsApp(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`);
       };
     }
 
@@ -1189,6 +1253,21 @@ async function loadQuotes() {
       document.querySelector('[data-view="pos"]').click();
       renderBill();
       alert(`Cotización #${q.id} cargada a la caja.`);
+    };
+
+    card.querySelector('.btn-edit').onclick = () => {
+      if (bill.length && !confirm('Se reemplazará la cuenta actual. ¿Continuar?')) return;
+      card.querySelector('.btn-load').onclick();
+      bill.editId = q.id;
+      renderBill();
+    };
+
+    card.querySelector('.btn-del').onclick = async () => {
+      if (!confirm(`¿Eliminar la cotización #${q.id} de ${q.cliente_nombre}?`)) return;
+      const { data: borradas, error: err } = await sb.from('cotizaciones').delete().eq('id', q.id).select('id');
+      if (err || !borradas.length) { alert('No se pudo eliminar. ' + (err?.message || '')); return; }
+      if (bill.editId === q.id) { delete bill.editId; renderBill(); }
+      loadQuotes();
     };
 
     listEl.appendChild(card);
@@ -1266,7 +1345,7 @@ async function loadSalesReport() {
         const lineas = (v.detalle_ventas || []).map(i => `• ${i.cantidad}x ${i.descripcion}: ${money(i.subtotal)}`).join('\n');
         const linkTxt = linkUrl ? `\n\n📄 *Descarga tu factura en PDF aquí:*\n${linkUrl}` : '';
         const msg = `Hola ${v.cliente_nombre}, te compartimos el detalle de tu *Factura #${v.id}*:\n\n${lineas}\n\n*Total: ${money(v.total)}*${linkTxt}`;
-        window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        abrirWhatsApp(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`);
       };
     }
 
