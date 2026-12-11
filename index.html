@@ -1535,6 +1535,27 @@
           </div>
 
           <div class="form-group">
+            <label for="product-codigo">Código (vacío = se genera solo)</label>
+            <input type="text" id="product-codigo" placeholder="Ej. UR000001 o el código de barras de fábrica" onkeydown="if(event.key==='Enter')event.preventDefault()">
+          </div>
+          <div class="form-group">
+            <label for="product-condicion">Condición</label>
+            <select id="product-condicion" onchange="document.getElementById('product-grado-wrap').style.display=this.value==='usado'?'block':'none'">
+              <option value="nuevo">Nuevo</option>
+              <option value="usado">Usado</option>
+            </select>
+          </div>
+          <div class="form-group" id="product-grado-wrap" style="display:none;">
+            <label for="product-grado">Categoría del usado</label>
+            <select id="product-grado">
+              <option value="A">A - Aceptable</option>
+              <option value="B">B - Bueno</option>
+              <option value="C">C - Muy bueno</option>
+              <option value="P">P - Premium</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label>Fotos del producto (de 1 a 4)</label>
             <div class="ph-count" id="photo-count">0 / 4 fotos · la primera es la principal</div>
             <div class="ph-grid" id="photo-grid"></div>
@@ -1983,6 +2004,7 @@ function renderGrid(){
       : '';
     card.innerHTML = `
       ${p.in_stock === false ? '<div class="out-of-stock">Agotado</div>' : ''}
+      ${p.condicion === 'usado' ? `<div style="font-size:.75rem;font-weight:700;padding:.3rem .6rem;">Usado · ${p.grado} ${({A:'Aceptable',B:'Bueno',C:'Muy bueno',P:'Premium'})[p.grado] || ''}</div>` : ''}
       <div class="card-img-wrap" data-product-id="${p.id}">
         <img src="${p.image_url || 'https://placehold.co/400x400/E8C5C8/3D2B1F?text=Sin+imagen'}" alt="${p.name}" loading="lazy">
         <span class="zoom-hint">🔍</span>
@@ -2659,6 +2681,7 @@ document.getElementById('pv-add-btn').addEventListener('click', () => {
 
 function resetProductForm(){
   productForm.reset();
+  document.getElementById('product-grado-wrap').style.display = 'none';
   clearNewColorPhoto();
   document.getElementById('product-id').value = '';
   document.getElementById('product-instock').checked = true;
@@ -2737,7 +2760,11 @@ productForm.addEventListener('submit', async (e) => {
     in_stock: document.getElementById('product-instock').checked,
     offer_enabled: offerEnabled,
     offer_price: offerEnabled ? offerPriceVal : null,
+    condicion: document.getElementById('product-condicion').value,
+    grado: document.getElementById('product-condicion').value === 'usado' ? document.getElementById('product-grado').value : null,
   };
+  const codigo = document.getElementById('product-codigo').value.trim().toUpperCase();
+  if(codigo) payload.codigo = codigo; // vacío: la base de datos genera o conserva el código
   // Si el producto NO tiene colores, la cantidad la maneja este campo directo.
   // Si SÍ tiene colores, el stock se recalcula automáticamente desde ellos (no se toca aquí).
   if(!hasColors){
@@ -2797,6 +2824,10 @@ productForm.addEventListener('submit', async (e) => {
 
 async function fillFormForEdit(p){
   document.getElementById('product-id').value = p.id;
+  document.getElementById('product-codigo').value = p.codigo || '';
+  document.getElementById('product-condicion').value = p.condicion || 'nuevo';
+  document.getElementById('product-grado').value = p.grado || 'A';
+  document.getElementById('product-grado-wrap').style.display = p.condicion === 'usado' ? 'block' : 'none';
   document.getElementById('product-name').value = p.name || '';
   document.getElementById('product-desc').value = p.description || '';
   document.getElementById('product-price').value = p.price || 0;
@@ -2869,7 +2900,7 @@ async function renderAdminList(){
       <img src="${p.image_url || 'https://placehold.co/100x100/E8C5C8/3D2B1F?text=—'}" alt="">
       <div class="admin-row-info">
         <div class="name">${p.name}${p.in_stock === false ? ' · <span style="color:var(--brick);">Agotado</span>' : ''}</div>
-        <div class="meta">${priceMeta} · ${getCategoryName(p.category) || 'Sin categoría'}</div>
+        <div class="meta">${priceMeta} · ${getCategoryName(p.category) || 'Sin categoría'} · ${p.codigo || ''} · ${p.condicion === 'usado' ? 'Usado ' + p.grado : 'Nuevo'}</div>
       </div>
       <div class="admin-row-actions">
         <button class="icon-btn edit" title="Editar">✎</button>

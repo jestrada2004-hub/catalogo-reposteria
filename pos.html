@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://cceyeoextdoqhqacnban.supabase.co">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
@@ -281,9 +282,14 @@
   <div class="card">
     <label>Buscar producto en inventario <span id="sync-status" style="color:#8a7960;font-weight:400;"></span></label>
     <div class="search-actions">
-      <input type="search" id="search-input" placeholder="Buscar por nombre...">
+      <input type="search" id="search-input" placeholder="Escanea o busca por nombre/código...">
       <button type="button" class="btn-manual" id="btn-open-manual">+ No en sistema</button>
     </div>
+    <div style="display:flex; gap:.5rem; margin-bottom:.6rem;">
+      <button type="button" class="btn-manual" id="btn-camara">📷 Escanear</button>
+      <button type="button" class="btn-manual" id="btn-etiquetas">🏷️ Imprimir etiquetas</button>
+    </div>
+    <div id="lector" style="display:none; margin-bottom:.6rem;"></div>
     <div class="prod-list" id="prod-list">Cargando productos...</div>
   </div>
 
@@ -452,6 +458,7 @@ const AUTH_DOMAINS = ['@pos.local', '@pos.utensilios.local'];
 const PDF_BUCKET = 'documentos_pos';
 const CACHE_KEY = 'pos_catalog_cache_v1';
 const PAGE_SIZE = 30;
+const GRADOS = { A: 'Aceptable', B: 'Bueno', C: 'Muy bueno', P: 'Premium' };
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -537,8 +544,8 @@ async function loadInventoryFast(forceAlert = false) {
   }
 
   const [{ data: products, error: pErr }, { data: variants, error: vErr }] = await Promise.all([
-    sb.from('products').select('id, name, price, offer_enabled, offer_price, stock, image_url').order('name'),
-    sb.from('product_variants').select('id, product_id, color_name, stock, image_url').order('color_name')
+    sb.from('products').select('id, name, price, offer_enabled, offer_price, stock, image_url, codigo, condicion, grado').order('name'),
+    sb.from('product_variants').select('id, product_id, color_name, stock, image_url, codigo').order('color_name')
   ]);
 
   if (pErr || vErr) {
@@ -556,18 +563,20 @@ async function loadInventoryFast(forceAlert = false) {
   (products || []).forEach(p => {
     const basePrice = (p.offer_enabled && p.offer_price) ? Number(p.offer_price) : Number(p.price || 0);
     const pVars = varsByProd[p.id] || [];
+    const estado = p.condicion === 'usado' ? ` - Usado ${p.grado} (${GRADOS[p.grado] || ''})` : '';
     if (pVars.length > 0) {
       pVars.forEach(v => {
         freshList.push({
           key: `p${p.id}-v${v.id}`, producto_id: p.id, variant_id: v.id,
-          descripcion: `${p.name} (${v.color_name})`, precio: basePrice,
+          descripcion: `${p.name} (${v.color_name})${estado}`, precio: basePrice,
+          codigo: v.codigo || '', codigo_padre: p.codigo || '',
           stock: Number(v.stock || 0), img: v.image_url || p.image_url || ''
         });
       });
     } else {
       freshList.push({
         key: `p${p.id}`, producto_id: p.id, variant_id: null,
-        descripcion: p.name, precio: basePrice,
+        descripcion: p.name + estado, precio: basePrice, codigo: p.codigo || '',
         stock: Number(p.stock || 0), img: p.image_url || ''
       });
     }
@@ -585,7 +594,7 @@ document.getElementById('btn-sync').onclick = () => loadInventoryFast(true);
 function renderProductList() {
   const q = document.getElementById('search-input').value.trim().toLowerCase();
   const listEl = document.getElementById('prod-list');
-  const filtered = catalogItems.filter(i => !q || i.descripcion.toLowerCase().includes(q));
+  const filtered = catalogItems.filter(i => !q || [i.descripcion, i.codigo, i.codigo_padre].some(t => (t || '').toLowerCase().includes(q)));
 
   if (!filtered.length) {
     listEl.innerHTML = '<p style="font-size:.85rem;color:#8a7960;text-align:center;">No encontrado. Usa "+ No en sistema".</p>';
@@ -602,7 +611,7 @@ function renderProductList() {
       <img src="${item.img || 'https://placehold.co/80x80/EFE6D8/3D2B1F?text=•'}" loading="lazy" alt="">
       <div class="prod-info">
         <div class="prod-name">${item.descripcion}</div>
-        <div class="prod-meta">Stock: <strong style="color:${item.stock > 0 ? '#2c7a4b' : '#9C4A2E'}">${item.stock}</strong></div>
+        <div class="prod-meta">${item.codigo || ''} · Stock: <strong style="color:${item.stock > 0 ? '#2c7a4b' : '#9C4A2E'}">${item.stock}</strong></div>
       </div>
       <div class="prod-price">${money(item.precio)}</div>
     `;
@@ -628,6 +637,94 @@ document.getElementById('search-input').addEventListener('input', () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => { visibleLimit = PAGE_SIZE; renderProductList(); }, 120);
 });
+
+// ===== ESCANEO =====
+function venderPorCodigo(texto) {
+  const code = String(texto || '').trim().toUpperCase();
+  if (!code) return false;
+  const item = catalogItems.find(c => (c.codigo || '').toUpperCase() === code);
+  if (!item) return false;
+  addProductToBill(item);
+  showToast('Agregado: ' + item.descripcion);
+  return true;
+}
+
+function limpiarBusqueda() {
+  clearTimeout(searchTimer);
+  document.getElementById('search-input').value = '';
+  visibleLimit = PAGE_SIZE;
+  renderProductList();
+}
+
+// Lector USB/Bluetooth con el cursor en el buscador (escribe el código y manda Enter)
+document.getElementById('search-input').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (venderPorCodigo(e.target.value)) limpiarBusqueda();
+  else renderProductList(); // p. ej. código de un producto con colores: muestra sus colores
+});
+
+// Lector USB/Bluetooth sin ningún campo seleccionado
+let bufferLector = '', ultimaTecla = 0;
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select') || document.querySelector('.modal.open')) return;
+  if (!document.getElementById('view-pos').classList.contains('active')) return;
+  if (Date.now() - ultimaTecla > 100) bufferLector = '';
+  ultimaTecla = Date.now();
+  if (e.key === 'Enter') {
+    if (bufferLector.length > 2) {
+      e.preventDefault();
+      if (!venderPorCodigo(bufferLector)) showToast('Código no encontrado: ' + bufferLector);
+    }
+    bufferLector = '';
+  } else if (e.key.length === 1) bufferLector += e.key;
+});
+
+// Cámara del celular
+let camara = null;
+document.getElementById('btn-camara').onclick = async () => {
+  const caja = document.getElementById('lector');
+  const btn = document.getElementById('btn-camara');
+  if (camara) {
+    try { await camara.stop(); } catch (e) {}
+    camara = null; caja.style.display = 'none'; btn.textContent = '📷 Escanear';
+    return;
+  }
+  if (!window.Html5Qrcode) return alert('No se cargó el lector. Revisa tu internet y recarga.');
+  caja.style.display = 'block'; btn.textContent = '✖ Cerrar cámara';
+  camara = new Html5Qrcode('lector');
+  let ultimo = '', cuando = 0;
+  try {
+    await camara.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 130 } }, texto => {
+      // evita sumar el mismo producto varias veces seguidas
+      const repetido = texto === ultimo && Date.now() - cuando < 2500;
+      ultimo = texto; cuando = Date.now();
+      if (repetido) return;
+      if (!venderPorCodigo(texto)) showToast('Código no encontrado: ' + texto);
+    });
+  } catch (e) {
+    camara = null; caja.style.display = 'none'; btn.textContent = '📷 Escanear';
+    alert('No se pudo abrir la cámara: ' + (e.message || e));
+  }
+};
+
+// Etiquetas: imprime las de lo que esté filtrado en el buscador
+document.getElementById('btn-etiquetas').onclick = () => {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const lista = catalogItems.filter(i => i.codigo && (!q || [i.descripcion, i.codigo, i.codigo_padre].some(t => (t || '').toLowerCase().includes(q))));
+  if (!lista.length) return alert('No hay productos con código en esa búsqueda.');
+  if (!confirm(`Se generará 1 etiqueta para cada uno de ${lista.length} productos. ¿Continuar?`)) return;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const w = window.open('', '_blank');
+  if (!w) return alert('Permite las ventanas emergentes para imprimir.');
+  w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>Etiquetas</title>
+    <style>body{font-family:sans-serif;display:flex;flex-wrap:wrap;gap:3mm;margin:5mm}
+    .e{width:50mm;border:1px dashed #999;padding:2mm;text-align:center;font-size:9px;break-inside:avoid}svg{max-width:100%}</style>
+    ${lista.map(i => `<div class="e"><div>${esc(i.descripcion)}</div><svg class="b" data-c="${esc(i.codigo)}"></svg><b>${money(i.precio)}</b></div>`).join('')}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"><\/script>
+    <script>onload=()=>{document.querySelectorAll('.b').forEach(s=>JsBarcode(s,s.dataset.c,{format:'CODE128',height:40,width:1.5,fontSize:12,margin:4}));print()}<\/script>`);
+  w.document.close();
+};
 
 function addProductToBill(item) {
   if (item.stock <= 0) {
